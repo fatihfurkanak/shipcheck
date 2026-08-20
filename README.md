@@ -105,6 +105,25 @@ Then, in any project:
 It works in any agent that can read the skill files and run shell commands;
 the phase and pack files under `skill/references/` are plain Markdown.
 
+## Using it in other tools
+
+The packaging (a `SKILL.md`, the `/shipcheck` command, auto-discovery under
+`~/.claude/skills/`) is Claude Code-specific. The **protocol itself is
+tool-agnostic Markdown**, so you run it anywhere by pointing the agent at the
+files:
+
+| Tool | How to run |
+|---|---|
+| **Claude Code** | copy `skill/` to `~/.claude/skills/shipcheck`, then `/shipcheck` |
+| **Cursor** | keep `skill/` in the repo; `@`-mention `skill/SKILL.md` and say "run the shipcheck protocol", or add a pointer to `.cursorrules` |
+| **Windsurf / Cline / Roo** | reference `skill/SKILL.md` as context and ask it to run the protocol |
+| **Codex / Aider / other** | tell the agent: "Read skill/SKILL.md and run shipcheck on this project" |
+| **Any agent** | it needs two things only: read files, run shell. See [AGENTS.md](AGENTS.md). |
+
+There is an [AGENTS.md](AGENTS.md) at the repo root — the emerging cross-tool
+convention that Cursor, Codex, and others read automatically — with the minimal
+"read SKILL.md and follow it" contract.
+
 ## The rules it won't break
 
 - FIND before FIX; nothing changes until the findings are written out.
