@@ -85,7 +85,7 @@ Shape: **Risk** / **Why** / **FIND** (touch nothing) / **FIX** / **VERIFY**.
 - **Percentages and progress:** can the denominator be zero, can it exceed 100, can it go negative.
 - **Sorting and filtering:** is locale-aware sorting correct, what happens on ties, are combined filters using the intended and/or logic.
 - **Counters and streaks:** what happens when a day is skipped, can the same day count twice, is retroactive correction possible.
-- **State machines:** which transitions are reachable from each state, are invalid transitions blocked.
+- **States and transitions** are not covered here; they have their own check, C1.10.
 **FIX:** collect each calculation into a single helper and write tests against that helper. Apply the timezone in exactly one place. Store money as integer minor units.
 **VERIFY:** run at least three cases per calculation: normal, boundary, invalid. Put the results next to the expected values in a report table. Check one by hand as well.
 
@@ -109,6 +109,26 @@ Shape: **Risk** / **Why** / **FIND** (touch nothing) / **FIX** / **VERIFY**.
 **FIND:** what survives closing and reopening the app or tab, and what does not. Where multi-step flows (onboarding, forms, checkout) resume from. What happens if the session expires mid-flow and whether the user loses their input. Whether returning from the background refreshes data or shows stale data. Whether an action taken offline is sent once the connection returns.
 **FIX:** persist progress in multi-step flows. On session expiry send the user to sign-in but keep their input. Refresh critical data on foreground.
 **VERIFY:** close and reopen the app in the middle of every multi-step flow. It must either resume cleanly or restart cleanly; it must not end up in between.
+
+### C1.10 Implicit state machines
+**Risk:** high
+**Why:** most of an app's state is never declared as a state machine. It lives in a status string, a few booleans that are read together, nullable timestamps and behaviour flags, and the rules for moving between them are scattered across handlers. Nothing errors when those fields disagree: the record quietly lands in a state nobody designed, or stays stuck in one forever. The same fault in another shape is one question ("is this live?", "is this paid?") answered from different fields in different places, so two screens give two answers.
+**FIND:** list every place that carries state:
+- status, stage, phase, step and type fields, in the data store and in client state
+- booleans that are read together (`isLoading` + `error` + `data`, `isOpen` + `isSubmitting`)
+- nullable timestamps that mark progress (`sentAt`, `paidAt`, `cancelledAt`, `publishedAt`)
+- flags that change behaviour (maintenance, archived, trial, custom domain, feature toggles)
+- background work: jobs, queues, crons, webhooks, anything that writes a `running` or `pending` value
+
+Keep the list bounded. A component's local UI toggle that nothing else reads does not belong on it. A piece of state belongs on it when it is persisted, read in more than one place, or decides what a user or the public sees.
+
+For each one, write out its states and its transitions (which code moves it from where to where), then answer four questions:
+1. **Dead ends:** is there a state with no way out? If the process dies while a record is `running` or `pending`, what moves it on after a restart, and after how long?
+2. **Impossible combinations:** can the fields hold a combination that means nothing (`status: "draft"` with `paidAt` set, `isLoading` and `error` both true, archived and live at once)? What does each screen and query do when they do?
+3. **One question, several answers:** is the same question ("is it live", "can the user act on it", "is it paid") answered in more than one place from different fields? List every place and the fields each one reads.
+4. **Illegal transitions:** is every transition guarded on the server, or can a client request move a record straight to any state, skip a step or move it backwards? Which transitions must be one-way?
+**FIX:** answer each question in exactly one derived helper (`isLive(record)`, `canCancel(order)`) and route every reader through it. Route every write through one transition function that checks the current state and rejects what is not allowed. Give every in-flight state a timeout and something that sweeps it. Make impossible combinations unrepresentable where that is cheap (one status field instead of two booleans, a check constraint). Moving to a state machine library is a refactor and does not belong in a pre-launch audit; record it in the report as a follow-up instead.
+**VERIFY:** a state table per machine goes into the report: states, allowed transitions, what triggers each, where the guard lives, what the timeout is. One test per forbidden transition, sent the way a client would send it, must be rejected. Kill the process with a record in each in-flight state, restart it, and confirm the record leaves that state on its own.
 
 ---
 

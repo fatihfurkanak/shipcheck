@@ -1,6 +1,6 @@
 ---
 name: shipcheck
-description: "Pre-launch audit protocol (8 phases, 89 checks, 25 attacks): correctness, leaks, access control, silent leaks, performance, launch-day readiness, adversarial pass, decision and ship. Detects the project stack on its own (web app, mobile app, API, data layer, infrastructure) and runs only the checks that apply. Use when the user says 'run shipcheck', 'ship check', 'final check', 'pre-launch audit', 'audit before we go live', 'security review before release', or the Turkish equivalents 'son testi yap', 'son test', 'yayin oncesi denetim'. Also use before an App Store or TestFlight submission, before a first production deploy, and after a large feature lands. Applies to EVERY project."
+description: "Pre-launch audit protocol (8 phases, 90 checks, 26 attacks): correctness, leaks, access control, silent leaks, performance, launch-day readiness, adversarial pass, decision and ship. Detects the project stack on its own (web app, mobile app, API, data layer, infrastructure) and runs only the checks that apply. Use when the user says 'run shipcheck', 'ship check', 'final check', 'pre-launch audit', 'audit before we go live', 'security review before release', or the Turkish equivalents 'son testi yap', 'son test', 'yayin oncesi denetim'. Also use before an App Store or TestFlight submission, before a first production deploy, and after a large feature lands. Applies to EVERY project."
 ---
 
 # Shipcheck
@@ -64,7 +64,7 @@ Checks are split into packs by stack. Detection in Phase 0 decides which packs g
 
 | Code | Pack | File | Active when |
 |---|---|---|---|
-| `C` | Core (24) | `references/core.md` | Always |
+| `C` | Core (25) | `references/core.md` | Always |
 | `W` | Web client (16) | `references/pack-web.md` | Anything runs in a browser |
 | `M` | Mobile (15) | `references/pack-mobile.md` | Expo, React Native, native iOS or Android |
 | `S` | API and server (16) | `references/pack-api.md` | We wrote a server, API route or edge function |

@@ -43,11 +43,54 @@ Mark the active packs from what detection found. More than one profile can apply
 |---|---|---|
 | Only `.html`, `.css`, `.js`, no server | Static page | C, W (subset), I (subset) |
 | `next` / `nuxt` / `astro` / `remix` / `vite` / `sveltekit` | Web app | C, W, I (plus S if it has API routes, D if it has data) |
-| `expo` / `react-native` / `ios/` / `android/` | Mobile app | C, M, I (plus S and D if it has its own API) |
+| `expo` / `react-native` / `ios/` / `android/` | Mobile app | C, M, I (plus S and D if any backend code is ours, including edge or cloud functions) |
 | `express` / `fastify` / `hono` / `http.createServer` / Next API routes | Our own server | C, S, I (plus D if it has data) |
 | `prisma` / `drizzle` / `pg` / `mongodb` / file-based storage | Our own database | C, D |
-| `@supabase` / `firebase` | Managed backend | C, D (managed backend section), I |
+| `@supabase` / `firebase` | Managed backend | C, D (managed backend section), I, **plus S whenever we wrote any function that runs there** |
 | `Dockerfile` / `vercel.json` / CI files | Deployed | C, I |
+
+**Managed backend does not mean someone else wrote the server.** Supabase Edge
+Functions, Firebase Cloud Functions, Vercel/Netlify functions and Cloudflare
+Workers are our own request handlers: they take untrusted input, hold service
+role credentials, spend money and receive third-party webhooks. Whenever any of
+these exist, pack `S` is active. Reading `D` alone covers the database and
+leaves every endpoint unaudited. This mapping shipped with `S` missing from the
+managed backend row, and a real project was audited without it: four deployed
+Supabase functions were never reviewed, one of them an unauthenticated SMS
+sender that later cost real money.
+
+```bash
+# Do we have functions of our own? Any hit means pack S is active.
+ls supabase/functions/ functions/ api/ netlify/functions/ workers/ 2>/dev/null
+```
+
+## Deployed surface, not just the repo
+
+For anything serverless the repo is **not** the inventory. Functions get pushed
+from a dashboard or a one-off CLI call and never committed, so a repo-only audit
+cannot see them, and what it cannot see it rates as safe. Enumerate the live
+platform and diff it against the repo before Phase 3.
+
+```bash
+# Supabase: every deployed function, with its verify_jwt flag
+supabase functions list --project-ref <ref>
+
+# Pull the source of anything deployed that the repo does not have
+supabase functions download <slug> --project-ref <ref>
+```
+
+Equivalents: `firebase functions:list`, `vercel ls`, `wrangler deployments list`,
+`aws lambda list-functions`, `gcloud functions list`.
+
+Note that `verify_jwt = true` is **not** an authorization check. The anon key is
+itself a valid JWT and it ships inside every app bundle, so `verify_jwt` only
+proves the caller has a public value. Real authorization means the function
+resolves the token to a user and checks what that user is allowed to do. Record
+each function's answer to that question, not its `verify_jwt` flag.
+
+Every function that exists live but not in the repo is a Phase 3 finding on its
+own: unreviewed, unversioned, and invisible to every future audit until it is
+committed.
 
 ## Static page subset
 

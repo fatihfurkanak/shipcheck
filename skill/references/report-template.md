@@ -69,11 +69,17 @@ Never write a secret value; location and first four characters only.
 - [ ] C1.7 Boundary cases and malformed input
 - [ ] C1.8 Concurrency and double submission
 - [ ] C1.9 Persistence and recovery
+- [ ] C1.10 Implicit state machines
 
 **Calculation verification table (C1.6):**
 
 | Calculation | Input | Expected | Actual | Result |
 |---|---|---|---|---|
+
+**State table (C1.10):**
+
+| Machine (fields) | States | Allowed transitions | Triggered by | Guard at | Timeout / sweeper |
+|---|---|---|---|---|---|
 
 **End-of-phase gates:** <result>
 

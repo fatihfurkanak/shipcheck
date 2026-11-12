@@ -7,7 +7,7 @@ an AI coding agent* against a target project.
 
 To run shipcheck against the current project:
 
-1. Read `skill/SKILL.md` — it is the entry point (rules, phase flow, how to run).
+1. Read `skill/SKILL.md`: it is the entry point (rules, phase flow, how to run).
 2. Follow it starting at Phase 0 (detection + gates), then work the phases in
    order, reading only the pack files under `skill/references/` that Phase 0
    says apply to this stack.

@@ -19,11 +19,11 @@ Four things make it work where a static list doesn't:
    not homework.
 2. **Stack-aware.** Phase 0 detects the stack (web app, mobile app, API, a
    database or managed backend like Supabase/Firebase, infrastructure) and opens
-   only the check packs that apply. A static page doesn't get 89 checks; a
+   only the check packs that apply. A static page doesn't get 90 checks; a
    Supabase app gets the row-level-security checks a file-storage app never
    needs.
 3. **It can't say "done" without proof.** Every check is *FIND first, FIX
-   second, then VERIFY* — a fix isn't closed until the verification command has
+   second, then VERIFY*. A fix isn't closed until the verification command has
    run and its output is in the report. This is the single rule that stops an
    agent from confidently reporting a fix that doesn't hold.
 4. **It remembers.** After the first run, everything specific to a project
@@ -73,7 +73,7 @@ was published:
   found a real, critical exposure: a per-user table had a permissive read policy
   (the dashboard's default "enable read for all users") that let **any signed-in
   user read every family's children's personal data**. Row-level security was
-  *enabled* on the table, which is why it passed a shallow look — the policy
+  *enabled* on the table, which is why it passed a shallow look; the policy
   itself was the hole. shipcheck caught it, scoped it to the owner, applied the
   fix, and verified it live. Several sibling write policies had the same flaw and
   were fixed in the same pass.
@@ -105,6 +105,22 @@ Then, in any project:
 It works in any agent that can read the skill files and run shell commands;
 the phase and pack files under `skill/references/` are plain Markdown.
 
+### Model and effort
+
+In Claude Code, the default `high` effort is enough for a full run. The
+checklist is fixed, so lower effort does not skip checks; it reasons less
+deeply inside each one. For the phases where that depth matters (access
+control, silent leaks, the adversarial pass), raise it for that run only:
+
+```
+/effort xhigh
+/shipcheck security
+/effort high
+```
+
+Running the whole protocol at `xhigh` costs noticeably more for little gain:
+most phases are builds, greps and test runs, not hard reasoning.
+
 ## Using it in other tools
 
 The packaging (a `SKILL.md`, the `/shipcheck` command, auto-discovery under
@@ -120,14 +136,14 @@ files:
 | **Codex / Aider / other** | tell the agent: "Read skill/SKILL.md and run shipcheck on this project" |
 | **Any agent** | it needs two things only: read files, run shell. See [AGENTS.md](AGENTS.md). |
 
-There is an [AGENTS.md](AGENTS.md) at the repo root — the emerging cross-tool
-convention that Cursor, Codex, and others read automatically — with the minimal
+There is an [AGENTS.md](AGENTS.md) at the repo root (the emerging cross-tool
+convention that Cursor, Codex, and others read automatically) with the minimal
 "read SKILL.md and follow it" contract.
 
 ## The rules it won't break
 
 - FIND before FIX; nothing changes until the findings are written out.
-- Don't guess — "not sure" is a valid result, and an uncertain item is not a
+- Don't guess: "not sure" is a valid result, and an uncertain item is not a
   clean one.
 - A fix is not closed until it's verified.
 - Never write a secret value into a report.

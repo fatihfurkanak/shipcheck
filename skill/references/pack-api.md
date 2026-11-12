@@ -20,9 +20,13 @@ Active when we wrote a server, an API route, a server action or an edge function
 ### S3.1 Endpoint inventory and authorization matrix `[F]`
 **Risk:** critical
 **Why:** until every endpoint's exposure is in one table, the one that was left open goes unnoticed. The rest of the audit builds on this table.
-**FIND:** extract every endpoint (API routes, server actions, edge functions, webhooks, every non-static path). Fill in a row for each: path, method, authentication required, role required, rate limited, input validated, which hostname serves it, what it returns. Leave nothing off; flag endpoints left behind from development separately.
-**FIX:** add the missing control wherever the table has a gap. Close development endpoints in production.
-**VERIFY:** the table goes into the report. Every endpoint gets at least one unauthorized-request attempt in Phase 7.
+**FIND:** build the list from the **deployed platform first, the repo second**, then diff the two. For serverless the repo is not the inventory: functions get pushed from a dashboard or a one-off CLI call and never committed, so grepping the codebase silently rates them safe. `supabase functions list`, `firebase functions:list`, `vercel ls`, `wrangler deployments list`, `gcloud functions list`. Anything live that the repo does not have is a finding by itself, and `supabase functions download <slug>` gets you its source to review.
+
+Fill in a row per endpoint: path, method, **who can call it**, role required, rate limited, input validated, which hostname serves it, what it returns, and whether it spends money (SMS, email, model calls, storage). Leave nothing off; flag endpoints left behind from development separately.
+
+Write the "who can call it" column from what the code checks, never from a platform flag. Supabase's `verify_jwt = true` is satisfied by the anon key, which ships in every app bundle, so on its own it means unauthenticated. The same trap exists for Firebase callable functions and for Vercel deployment protection: only a token resolved to a user, or a verified webhook signature, counts as a control.
+**FIX:** add the missing control wherever the table has a gap. Close development endpoints in production; a one-off migration or import function that has already run should be deleted, not left deployed. Commit the source of anything that stays.
+**VERIFY:** the table goes into the report. Every endpoint gets at least one unauthorized-request attempt in Phase 7, sent with the anon or public key rather than a session token, since that is what a real attacker has.
 
 ### S3.2 Horizontal privilege escalation (IDOR) `[F]`
 **Risk:** critical

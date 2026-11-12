@@ -44,6 +44,7 @@ In the local or staging environment: a clean data store, the test accounts, know
 | 23 | Deleted account | Make a sync request with a deleted account's session | The record is not recreated | D |
 | 24 | Concurrency | Twenty simultaneous writes to the same record | No corruption, no duplicate | D |
 | 25 | Deep links | Open every deep link with no session and with invalid parameters | Falls back to the auth gate, does not crash | M |
+| 26 | Illegal state transition | Using the C1.10 state tables, with `SESSION_A` push a record (order, job, booking, site) into every state it must not reach from where it is: skip a step, move a one-way status backwards, act on a cancelled or archived record, send the same transition twice | Every attempt is rejected and the record keeps its state | S, D |
 
 ## Output
 
