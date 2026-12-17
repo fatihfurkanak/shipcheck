@@ -87,7 +87,7 @@ audit is for, and it's the kind of thing this protocol is built to surface.
 skills folder:
 
 ```bash
-git clone https://github.com/<you>/shipcheck.git
+git clone https://github.com/fatihfurkanak/shipcheck.git
 cp -R shipcheck/skill ~/.claude/skills/shipcheck
 ```
 
